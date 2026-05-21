@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Dashboard Uji Kinerja Drainase - Hukum Darcy</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+
+    *{
+      box-sizing:border-box;
+      font-family:Arial,sans-serif;
+    }
+
+    body{
+      margin:0;
+      padding:20px;
+      background:#f3f4f6;
+    }
+
+    .container{
+      max-width:1400px;
+      margin:auto;
+    }
+
+    h1{
+      text-align:center;
+      margin-bottom:30px;
+      color:#111827;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:20px;
+    }
+
+    .card{
+      background:white;
+      padding:25px;
+      border-radius:15px;
+      box-shadow:0 4px 10px rgba(0,0,0,0.1);
+    }
+
+    .card h2{
+      margin-top:0;
+      color:#1f2937;
+    }
+
+    .input-group{
+      margin-bottom:15px;
+    }
+
+    label{
+      display:block;
+      margin-bottom:5px;
+      font-weight:bold;
+    }
+
+    input{
+      width:100%;
+      padding:10px;
+      border-radius:8px;
+      border:1px solid #ccc;
+    }
+
+    button{
+      width:100%;
+      padding:14px;
+      background:#2563eb;
+      color:white;
+      border:none;
+      border-radius:10px;
+      cursor:pointer;
+      font-size:16px;
+      margin-top:10px;
+    }
+
+    button:hover{
+      background:#1d4ed8;
+    }
+
+    .hasil{
+      margin-top:20px;
+      padding:20px;
+      border-radius:10px;
+      line-height:1.8;
+      font-size:17px;
+      font-weight:bold;
+    }
+
+    .baik{
+      background:#dcfce7;
+      color:#166534;
+    }
+
+    .buruk{
+      background:#fee2e2;
+      color:#991b1b;
+    }
+
+    .formula{
+      margin-top:20px;
+      padding:15px;
+      background:#eef2ff;
+      border-left:5px solid #2563eb;
+      border-radius:10px;
+      line-height:1.8;
+      font-weight:bold;
+    }
+
+    table{
+      width:100%;
+      border-collapse:collapse;
+      margin-top:20px;
+    }
+
+    th,td{
+      border:1px solid #ccc;
+      padding:10px;
+      text-align:center;
+    }
+
+    th{
+      background:#2563eb;
+      color:white;
+    }
+
+    canvas{
+      margin-top:20px;
+    }
+
+    @media(max-width:900px){
+
+      .grid{
+        grid-template-columns:1fr;
+      }
+    }
+
+  </style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>🌴 Dashboard Uji Kinerja Drainase Menggunakan Hukum Darcy</h1>
+
+  <div class="grid">
+
+    <!-- ===================================================== -->
+    <!-- INPUT -->
+    <!-- ===================================================== -->
+
+    <div class="card">
+
+      <h2>Input Parameter Darcy</h2>
+
+      <div class="input-group">
+        <label>Konduktivitas Hidrolik Tanah (K) m/s</label>
+        <input type="number" id="K" value="0.0005" step="any">
+      </div>
+
+      <div class="input-group">
+        <label>Lebar Dasar Parit (b) m</label>
+        <input type="number" id="b" value="0.5" step="any">
+      </div>
+
+      <div class="input-group">
+        <label>Lebar Atas Parit (t) m</label>
+        <input type="number" id="t" value="1.5" step="any">
+      </div>
+
+      <div class="input-group">
+        <label>Kedalaman Air Mengalir (h) m</label>
+        <input type="number" id="h" value="1" step="any">
+      </div>
+
+      <div class="input-group">
+        <label>Selisih Tinggi Air Δh (m)</label>
+        <input type="number" id="deltaH" value="0.2" step="any">
+      </div>
+
+      <div class="input-group">
+        <label>Jarak Horizontal (L) m</label>
+        <input type="number" id="L" value="50" step="any">
+      </div>
+
+      <hr>
+
+      <h2>Input Debit Aktual Lapangan</h2>
+
+      <div class="input-group">
+        <label>Kecepatan Aliran Air (v) m/s</label>
+        <input type="number" id="v" value="0.3" step="any">
+      </div>
+
+      <div class="input-group">
+        <label>Luas Penampang Aktual (A aktual) m²</label>
+        <input type="number" id="Aaktual" value="1.2" step="any">
+      </div>
+
+      <hr>
+
+      <h2>Curah Hujan</h2>
+
+      <div class="input-group">
+        <label>Curah Hujan (mm/hari)</label>
+        <input type="number" id="curah" value="150" step="any">
+      </div>
+
+      <button onclick="hitungDrainase()">
+
+        HITUNG ANALISIS DRAINASE
+
+      </button>
+
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- HASIL -->
+    <!-- ===================================================== -->
+
+    <div class="card">
+
+      <h2>Hasil Analisis</h2>
+
+      <div id="hasil" class="hasil baik">
+
+        Hasil akan muncul di sini
+
+      </div>
+
+      <div class="formula">
+
+        <strong>Rumus Hukum Darcy</strong>
+
+        <br><br>
+
+        Q = K × A × i
+
+        <br><br>
+
+        Keterangan:
+
+        <br>
+
+        K = Konduktivitas hidrolik tanah (m/s)
+
+        <br>
+
+        A = Luas penampang aliran (m²)
+
+        <br>
+
+        i = Gradien hidrolik = Δh / L
+
+        <br><br>
+
+        Rumus Penampang:
+
+        <br>
+
+        A = ((b + t) / 2) × h
+
+      </div>
+
+      <canvas id="chart"></canvas>
+
+      <h2>Standar SOP Drainase Sawit</h2>
+
+      <table>
+
+        <thead>
+
+          <tr>
+            <th>Jenis</th>
+            <th>Lebar Atas</th>
+            <th>Lebar Dasar</th>
+            <th>Kedalaman</th>
+          </tr>
+
+        </thead>
+
+        <tbody>
+
+          <tr>
+            <td>Tersier</td>
+            <td>1.0 - 1.5</td>
+            <td>0.3 - 0.5</td>
+            <td>0.8 - 1.2</td>
+          </tr>
+
+          <tr>
+            <td>Sekunder</td>
+            <td>1.5 - 2.5</td>
+            <td>0.5 - 1.0</td>
+            <td>1.2 - 1.5</td>
+          </tr>
+
+          <tr>
+            <td>Primer</td>
+            <td>2.5 - 4.0</td>
+            <td>1.0 - 2.0</td>
+            <td>1.5 - 2.5</td>
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+
+let chart;
+
+// =====================================================
+// HITUNG DRAINASE
+// =====================================================
+
+function hitungDrainase(){
+
+  // =================================================
+  // INPUT DARCY
+  // =================================================
+
+  let K =
+    parseFloat(document.getElementById("K").value);
+
+  let b =
+    parseFloat(document.getElementById("b").value);
+
+  let t =
+    parseFloat(document.getElementById("t").value);
+
+  let h =
+    parseFloat(document.getElementById("h").value);
+
+  let deltaH =
+    parseFloat(document.getElementById("deltaH").value);
+
+  let L =
+    parseFloat(document.getElementById("L").value);
+
+  // =================================================
+  // PENAMPANG ALIRAN
+  // =================================================
+
+  let A =
+    ((b + t) / 2) * h;
+
+  // =================================================
+  // GRADIEN HIDROLIK
+  // =================================================
+
+  let i =
+    deltaH / L;
+
+  // =================================================
+  // Q TEORETIS DARCY
+  // =================================================
+
+  let Q_teoritis =
+    K * A * i;
+
+  // =================================================
+  // Q AKTUAL LAPANGAN
+  // =================================================
+
+  let v =
+    parseFloat(document.getElementById("v").value);
+
+  let Aaktual =
+    parseFloat(document.getElementById("Aaktual").value);
+
+  let Q_aktual =
+    v * Aaktual;
+
+  // =================================================
+  // EFISIENSI
+  // =================================================
+
+  let efisiensi =
+    (Q_aktual / Q_teoritis) * 100;
+
+  // =================================================
+  // CURAH HUJAN
+  // =================================================
+
+  let curah =
+    parseFloat(document.getElementById("curah").value);
+
+  // =================================================
+  // REKOMENDASI DIMENSI
+  // =================================================
+
+  let jenis = "";
+  let dimensi = "";
+
+  if(Q_aktual <= 0.05){
+
+    jenis = "PARIT TERSIER";
+
+    dimensi = `
+      Lebar atas : 1.0 - 1.5 m<br>
+      Lebar dasar : 0.3 - 0.5 m<br>
+      Kedalaman : 0.8 - 1.2 m
+    `;
+  }
+
+  else if(Q_aktual <= 0.20){
+
+    jenis = "PARIT SEKUNDER";
+
+    dimensi = `
+      Lebar atas : 1.5 - 2.5 m<br>
+      Lebar dasar : 0.5 - 1.0 m<br>
+      Kedalaman : 1.2 - 1.5 m
+    `;
+  }
+
+  else{
+
+    jenis = "PARIT PRIMER";
+
+    dimensi = `
+      Lebar atas : 2.5 - 4.0 m<br>
+      Lebar dasar : 1.0 - 2.0 m<br>
+      Kedalaman : 1.5 - 2.5 m
+    `;
+  }
+
+  // =================================================
+  // STATUS
+  // =================================================
+
+  let hasil =
+    document.getElementById("hasil");
+
+  if(Q_aktual >= Q_teoritis){
+
+    hasil.className = "hasil baik";
+
+    hasil.innerHTML = `
+
+      ✅ KINERJA DRAINASE BAIK
+
+      <br><br>
+
+      Q Teoritis Darcy :
+      <strong>${Q_teoritis.toFixed(6)} m³/s</strong>
+
+      <br>
+
+      Q Aktual Lapangan :
+      <strong>${Q_aktual.toFixed(6)} m³/s</strong>
+
+      <br>
+
+      Efisiensi Drainase :
+      <strong>${efisiensi.toFixed(2)} %</strong>
+
+      <br>
+
+      Curah Hujan :
+      <strong>${curah} mm/hari</strong>
+
+      <br><br>
+
+      Debit aktual masih mampu
+      mengalirkan air sesuai kapasitas teoritis.
+
+      <br><br>
+
+      <strong>Rekomendasi Saluran:</strong>
+
+      <br>
+
+      ${jenis}
+
+      <br><br>
+
+      ${dimensi}
+
+    `;
+  }
+
+  else{
+
+    hasil.className = "hasil buruk";
+
+    hasil.innerHTML = `
+
+      ❌ KINERJA DRAINASE BURUK
+
+      <br><br>
+
+      Q Teoritis Darcy :
+      <strong>${Q_teoritis.toFixed(6)} m³/s</strong>
+
+      <br>
+
+      Q Aktual Lapangan :
+      <strong>${Q_aktual.toFixed(6)} m³/s</strong>
+
+      <br>
+
+      Efisiensi Drainase :
+      <strong>${efisiensi.toFixed(2)} %</strong>
+
+      <br>
+
+      Curah Hujan :
+      <strong>${curah} mm/hari</strong>
+
+      <br><br>
+
+      Debit aktual lebih kecil dibandingkan
+      debit teoritis Darcy.
+
+      <br><br>
+
+      Kemungkinan terjadi:
+      <br>
+
+      - sedimentasi saluran
+      <br>
+
+      - penyempitan drainase
+      <br>
+
+      - hambatan vegetasi
+      <br>
+
+      - gradien terlalu kecil
+
+      <br><br>
+
+      <strong>Disarankan:</strong>
+
+      <br>
+
+      ${jenis}
+
+      <br><br>
+
+      ${dimensi}
+
+    `;
+  }
+
+  tampilChart(Q_teoritis, Q_aktual);
+}
+
+// =====================================================
+// GRAFIK
+// =====================================================
+
+function tampilChart(Q_teoritis, Q_aktual){
+
+  const ctx =
+    document.getElementById("chart");
+
+  if(chart){
+
+    chart.destroy();
+  }
+
+  chart = new Chart(ctx, {
+
+    type:"bar",
+
+    data:{
+
+      labels:[
+        "Q Teoritis Darcy",
+        "Q Aktual Lapangan"
+      ],
+
+      datasets:[{
+
+        label:"Debit (m³/s)",
+
+        data:[
+          Q_teoritis,
+          Q_aktual
+        ],
+
+        borderWidth:1
+      }]
+    },
+
+    options:{
+
+      responsive:true,
+
+      scales:{
+        y:{
+          beginAtZero:true
+        }
+      }
+    }
+  });
+}
+
+// =====================================================
+// AUTO RUN
+// =====================================================
+
+hitungDrainase();
+
+</script>
+
+</body>
+</html>
